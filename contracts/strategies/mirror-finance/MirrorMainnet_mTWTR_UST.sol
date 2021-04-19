@@ -1,9 +1,10 @@
+
 pragma solidity 0.5.16;
 
 import "../../base/snx-base/interfaces/SNXRewardInterface.sol";
-import "../../base/snx-base/SNXRewardStrategyWithBuyback.sol";
+import "../../base/snx-base/SNXReward2FarmStrategyUL.sol";
 
-contract MirrorMainnet_mTWTR_UST is SNXRewardStrategyWithBuyback {
+contract MirrorMainnet_mTWTR_UST is SNXReward2FarmStrategyUL {
 
   address public ust = address(0xa47c8bf37f92aBed4A126BDA807A7b7498661acD);
   address public mtwtr_ust = address(0x34856be886A2dBa5F7c38c4df7FD86869aB08040);
@@ -13,21 +14,16 @@ contract MirrorMainnet_mTWTR_UST is SNXRewardStrategyWithBuyback {
   address public mTWTRUSTRewardPool = address(0x99d737ab0df10cdC99c6f64D0384ACd5C03AEF7F);
   address public constant universalLiquidatorRegistry = address(0x7882172921E99d590E097cD600554339fBDBc480);
   address public constant farm = address(0xa0246c9032bC3A600820415aE600c6388619A14D);
-  address public constant uniswapRouterAddress = address(0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D);
 
   constructor(
     address _storage,
     address _vault,
     address _distributionPool
   )
-  SNXRewardStrategyWithBuyback(_storage, mtwtr_ust, _vault, mTWTRUSTRewardPool, mir, uniswapRouterAddress, farm, _distributionPool, 5000)
+  SNXReward2FarmStrategyUL(_storage, mtwtr_ust, _vault, mTWTRUSTRewardPool, mir, universalLiquidatorRegistry, farm, _distributionPool)
   public {
-    uniswapRoutes[farm] = [mir, weth, farm];
-    uniswapRoutes[mtwtr] = [mir, ust, mtwtr];
-    uniswapRoutes[ust] = [mir, ust];
     require(IVault(_vault).underlying() == mtwtr_ust, "Underlying mismatch");
-
-    // adding ability to liquidate reward tokens manually if there is no liquidity
-    unsalvagableTokens[mir] = false;
+    liquidationPath = [mir, farm];
+    liquidationDexes.push(bytes32(uint256(keccak256("uni"))));
   }
 }
