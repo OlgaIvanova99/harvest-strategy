@@ -19,7 +19,7 @@ describe("Mainnet ETH/DAI", function() {
 
   // external setup
   // use block 11807770
-  let underlyingWhale = "0x728c6a47c6a61241cb1266fd19bc73e740268e35";
+  let underlyingWhale = "0x9681319f4e60dD165CA2432f30D91Bb4DcFdFaa2";
 
   // parties in the protocol
   let governance;
