@@ -19,6 +19,7 @@ contract IdleFinanceStrategy is IStrategy, RewardTokenProfitNotifier {
   event ProfitsNotCollected(address);
   event Liquidating(address, uint256);
 
+  address public referral;
   IERC20 public underlying;
   address public idleUnderlying;
   uint256 public virtualPrice;
@@ -81,6 +82,10 @@ contract IdleFinanceStrategy is IStrategy, RewardTokenProfitNotifier {
 
     uniswapComp = [_comp, _weth, _idle];
     uniswapIdle = [_idle, _weth, _underlying];
+    referral = address(0xf00dD244228F51547f0563e60bCa65a30FBF5f7f);
+    sellComp = true;
+    sellIdle = true;
+    claimAllowed = true;
 
     idleTokenHelper = IIdleTokenHelper(0x04Ce60ed10F6D2CfF3AA015fc7b950D13c113be5);
     virtualPrice = idleTokenHelper.getRedeemPrice(idleUnderlying);
@@ -90,6 +95,10 @@ contract IdleFinanceStrategy is IStrategy, RewardTokenProfitNotifier {
     return true;
   }
 
+  function setReferral(address _newRef) public onlyGovernance {
+    referral = _newRef;
+  }
+
   /**
   * The strategy invests by supplying the underlying token into IDLE.
   */
@@ -97,7 +106,7 @@ contract IdleFinanceStrategy is IStrategy, RewardTokenProfitNotifier {
     uint256 balance = underlying.balanceOf(address(this));
     underlying.safeApprove(address(idleUnderlying), 0);
     underlying.safeApprove(address(idleUnderlying), balance);
-    IIdleTokenV3_1(idleUnderlying).mintIdleToken(balance, true, address(0));
+    IIdleTokenV3_1(idleUnderlying).mintIdleToken(balance, true, referral);
   }
 
   /**

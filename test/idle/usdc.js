@@ -5,9 +5,10 @@ const { impersonates, setupCoreProtocol, depositVault } = require("../utilities/
 const { send } = require("@openzeppelin/test-helpers");
 const BigNumber = require("bignumber.js");
 const IERC20 = artifacts.require("@openzeppelin/contracts/token/ERC20/IERC20.sol:IERC20");
-    
+
 //const Strategy = artifacts.require("");
 const IdleStrategyUSDCMainnet = artifacts.require("IdleStrategyUSDCMainnet");
+const IVault = artifacts.require("IVault");
 
 
 // Vanilla Mocha test. Increased compatibility with tools that integrate Mocha.
@@ -17,7 +18,7 @@ describe("Mainnet IDLE USDC", function() {
   // external contracts
   let underlying;
 
-  // external setup
+  // external setup, block number: 12323239
   let underlyingWhale = "0xAe2D4617c862309A3d75A0fFB358c7a5009c673F";
 
   // parties in the protocol
@@ -57,14 +58,17 @@ describe("Mainnet IDLE USDC", function() {
 
     await setupExternalContracts();
     [controller, vault, strategy] = await setupCoreProtocol({
-      "existingVaultAddress": null,
+      "existingVaultAddress": "0xf0358e8c3CD5Fa238a29301d0bEa3D63A17bEdBE",
       "strategyArtifact": IdleStrategyUSDCMainnet,
+      "announceStrategy": true,
       "underlying": underlying,
       "governance": governance,
     });
 
-    // whale send underlying to farmers  
-    await setupBalance();  
+    // vault = await IVault.at("0xf0358e8c3CD5Fa238a29301d0bEa3D63A17bEdBE");
+
+    // whale send underlying to farmers
+    await setupBalance();
   });
 
   describe("Happy path", function() {
@@ -80,7 +84,7 @@ describe("Mainnet IDLE USDC", function() {
         console.log("loop ", i);
         let blocksPerHour = 240;
         oldSharePrice = new BigNumber(await vault.getPricePerFullShare());
-        await controller.doHardWork(vault.address, { from: governance });
+        await vault.doHardWork({ from: governance });
         newSharePrice = new BigNumber(await vault.getPricePerFullShare());
 
         console.log("old shareprice: ", oldSharePrice.toFixed());
@@ -89,12 +93,12 @@ describe("Mainnet IDLE USDC", function() {
 
         await Utils.advanceNBlock(blocksPerHour);
       }
-      await vault.withdraw(farmerBalance, { from: farmer1 });
+      await vault.withdraw( (new BigNumber(await vault.balanceOf(farmer1))).toFixed() , { from: farmer1 });
       let farmerNewBalance = new BigNumber(await underlying.balanceOf(farmer1));
       Utils.assertBNGt(farmerNewBalance, farmerOldBalance);
 
       console.log("earned!");
-      
+
     });
   });
 });
