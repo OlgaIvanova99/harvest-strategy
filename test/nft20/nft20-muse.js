@@ -18,8 +18,8 @@ describe("NFT2 MUSE-ETH", function() {
   let underlying;
 
   // external setup
-  // block: 12043941
-  let underlyingWhale = "0xbecb0c28c4a9358e987c2916dc088df12374f036";
+  // block: 12369538
+  let underlyingWhale = "0xc9f202deb231891e6cde1f6d4af18566bcaef6f0";
 
   // parties in the protocol
   let governance;
