@@ -17,7 +17,7 @@ describe("Lift.Kitchen lfBTC/LIFT", function() {
   // external contracts
   let underlying;
 
-  // external setup 12365175
+  // external setup blockNumber 12365175
   let underlyingWhale = "0x93006f9dc69Be8B9F1fEaAb318f3b4Bb3D32F2E8";
   let lift = "0xf9209d900f7ad1DC45376a2caA61c78f6dEA53B6";
 
@@ -77,6 +77,8 @@ describe("Lift.Kitchen lfBTC/LIFT", function() {
       await strategy.setRewardClaimable(true, {from:governance});
       await controller.doHardWork(vault.address, { from: governance });
 
+      let blocksPerHour = 2400;
+      await Utils.advanceNBlock(blocksPerHour);
 
       // Using half days is to simulate how we doHardwork in the real world
       let hours = 10;
@@ -84,38 +86,74 @@ describe("Lift.Kitchen lfBTC/LIFT", function() {
       let newSharePrice;
       for (let i = 0; i < hours; i++) {
         console.log("loop ", i);
-        let blocksPerHour = 2400;
-        oldSharePrice = new BigNumber(await vault.getPricePerFullShare());
+        oldStakedReward = new BigNumber(await strategy.stakedLift());
         await strategy.claimReward({ from: multiSig });
-        newSharePrice = new BigNumber(await vault.getPricePerFullShare());
+        newStakedReward = new BigNumber(await strategy.stakedLift());
 
-        console.log("old shareprice: ", oldSharePrice.toFixed());
-        console.log("new shareprice: ", newSharePrice.toFixed());
-        console.log("growth: ", newSharePrice.toFixed() / oldSharePrice.toFixed());
+        console.log("old staked reward: ", oldStakedReward.toFixed());
+        console.log("new staked reward: ", newStakedReward.toFixed());
+        console.log("diff: ", newStakedReward.toFixed() - oldStakedReward.toFixed());
 
         await Utils.advanceNBlock(blocksPerHour);
       }
 
       rewardToken = await IERC20.at(lift);
 
+      msigBalance0 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift0 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Before claims: Staked Lift:", stakedLift0, "MSig Balance:", msigBalance0);
+      console.log("");
+
       await strategy.withdrawRewardShareOldest({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
+      msigBalance1 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift1 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Claim oldest: Staked Lift:", stakedLift1, "MSig Balance:", msigBalance1);
+      console.log("Diff: Staked Lift:", stakedLift1-stakedLift0, "MSig Balance:", msigBalance1-msigBalance0);
+      console.log("Efficiency:", (msigBalance1-msigBalance0)/(stakedLift0-stakedLift1)*100, "%");
+      console.log("");
+
       await strategy.withdrawRewardShareNewest({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
+      msigBalance2 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift2 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Claim newest: Staked Lift:", stakedLift2, "MSig Balance:", msigBalance2);
+      console.log("Diff: Staked Lift:", stakedLift2-stakedLift1, "MSig Balance:", msigBalance2-msigBalance1);
+      console.log("Efficiency:", (msigBalance2-msigBalance1)/(stakedLift1-stakedLift2)*100, "%");
+      console.log("");
+
+      console.log("Advance 24000 blocks...");
+      console.log("");
+      await Utils.advanceNBlock(blocksPerHour*10);
+
       await strategy.withdrawRewardShareOldest({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
+      msigBalance3 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift3 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Claim oldest: Staked Lift:", stakedLift3, "MSig Balance:", msigBalance3);
+      console.log("Diff: Staked Lift:", stakedLift3-stakedLift2, "MSig Balance:", msigBalance3-msigBalance2);
+      console.log("Efficiency:", (msigBalance3-msigBalance2)/(stakedLift2-stakedLift3)*100, "%");
+      console.log("");
+
       await strategy.withdrawRewardShareNewest({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
+      msigBalance4 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift4 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Claim newest: Staked Lift:", stakedLift4, "MSig Balance:", msigBalance4);
+      console.log("Diff: Staked Lift:", stakedLift4-stakedLift3, "MSig Balance:", msigBalance4-msigBalance3);
+      console.log("Efficiency:", (msigBalance4-msigBalance3)/(stakedLift3-stakedLift4)*100, "%");
+      console.log("");
+
       await strategy.withdrawRewardShareAll({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
-      await strategy.withdrawRewardControl({from: multiSig});
-      console.log("MSig rewardBalance:", new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed());
+      msigBalance5 = new BigNumber(await rewardToken.balanceOf(multiSig)).toFixed();
+      stakedLift5 = new BigNumber(await await strategy.stakedLift()).toFixed();
+      console.log("Claim all: Staked Lift:", stakedLift5, "MSig Balance:", msigBalance5);
+      console.log("Diff: Staked Lift:", stakedLift5-stakedLift4, "MSig Balance:", msigBalance5-msigBalance4);
+      console.log("Efficiency:", (msigBalance5-msigBalance4)/(stakedLift4-stakedLift5)*100, "%");
+      console.log("");
 
       await vault.withdraw(new BigNumber(await vault.balanceOf(farmer1)).toFixed(), { from: farmer1 });
       let farmerNewBalance = new BigNumber(await underlying.balanceOf(farmer1));
-      Utils.assertBNGt(farmerNewBalance, farmerOldBalance);
-
-      console.log("earned!");
+      console.log("farmerOldBalance: ", farmerOldBalance.toFixed());
+      console.log("farmerNewBalance: ", farmerNewBalance.toFixed());
+      Utils.assertBNEq(farmerNewBalance, farmerOldBalance);
+      console.log("got the same amount back");
 
       await strategy.withdrawAllToVault({ from: governance }); // making sure can withdraw all for a next switch
     });
