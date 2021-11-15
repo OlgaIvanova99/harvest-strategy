@@ -17,7 +17,9 @@ contract YelStrategyMainnet_YEL is YelStrategy {
       _vault,
       address(0xe7c8477C0c7AAaD6106EBDbbED3a5a2665b273b9), // master chef contract
       yel,
-      0  // Pool id
+      0,  // Pool id
+      false,
+      false
     );
   }
 }
