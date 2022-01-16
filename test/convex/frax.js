@@ -12,11 +12,14 @@ describe("Mainnet Convex FRAX", function() {
   // test setup
   const underlying = "0xd632f22692FaC7611d2AA1C0D552930D43CAEd3B";
   const underlyingWhale = "0x80AF4D533d298BF79280C2C9A6646cD99925009D";
+  const dai = "0x6B175474E89094C44Da98b954EedeAC495271d0F";
   const frax = "0x853d955aCEf822Db058eb8505911ED77F175b99e";
+  const fxs = "0x3432B6A60D23Ca0dFCa7761B7ab56459D9C964D0";
   const liquidationPaths = [
     {"sushi": [cvx, weth]},
     {"sushi": [crv, weth]},
-    {"sushi": [weth, frax]}
+    {"uni": [fxs, frax, weth]},
+    {"sushi": [weth, dai]}
   ];
 
   let convexULTest = new ConvexULTest();
